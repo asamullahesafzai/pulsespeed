@@ -445,7 +445,9 @@
 
     if (signal.aborted) throw abortError();
     if (failure) throw failure;
-    return { mbps: meter.rateBetween(planMs * 0.12, planMs), bytes: meter.bytes };
+    const mbps = meter.rateBetween(planMs * 0.12, planMs);
+    if (!(mbps > 0) || meter.bytes < 8192) throw new Error('Download stalled');
+    return { mbps, bytes: meter.bytes };
   }
 
   async function runUpload({ planMs, streams, signal, meter, onSample }) {
@@ -548,7 +550,9 @@
 
     if (signal.aborted) throw abortError();
     if (failure) throw failure;
-    return { mbps: meter.rateBetween(planMs * 0.15, planMs), bytes: meter.bytes };
+    const mbps = meter.rateBetween(planMs * 0.15, planMs);
+    if (!(mbps > 0) || meter.bytes < 8192) throw new Error('Upload stalled');
+    return { mbps, bytes: meter.bytes };
   }
 
   /* ---------------------------------------------------------------- chart */
@@ -1503,12 +1507,15 @@
         els.testHint.textContent = 'Test stopped. Press start to try again.';
       } else {
         console.error('Speed test failed', err);
+        const stalled = /stalled/i.test(String(err && err.message));
         setProgress(0);
         setGauge(0, 'Test failed');
         state.chart.setPlaceholder('Test failed');
         els.testHint.classList.add('is-error');
-        els.testHint.textContent = 'Could not reach the test server. Check your connection, VPN or content blocker, then retry.';
-        toast('Speed test failed — network or CORS blocked', 'error');
+        els.testHint.textContent = stalled
+          ? 'The test could not transfer data — your connection may be unstable or throttled. Try again.'
+          : 'Could not reach the test server. Check your connection, VPN or content blocker, then retry.';
+        toast(stalled ? 'Test stalled — connection unstable' : 'Speed test failed — network or CORS blocked', 'error');
       }
     } finally {
       clearInterval(state.progressTimer);
