@@ -842,6 +842,16 @@ body::before {
 }
 .footer p { margin: 4px 0; }
 .footer__meta { color: #7285a5; font-size: 10px; }
+.footer__credit {
+  margin-top: 12px !important;
+  font-size: 12px;
+  letter-spacing: 0.01em;
+  color: #8ea0bd;
+}
+.footer__credit strong {
+  color: #e6edfb;
+  font-weight: 600;
+}
 
 .toast {
   position: fixed;
