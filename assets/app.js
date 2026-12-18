@@ -54,6 +54,16 @@
     { name: 'Large uploads', need: '20 Mbps up', metric: 'upload', needVal: 20, icon: ICONS.cloud },
   ];
 
+  const FILE_SIZES = [
+    { gb: 1, label: '1 GB', desc: 'HD movie or app update' },
+    { gb: 4, label: '4 GB', desc: 'Full HD movie' },
+    { gb: 15, label: '15 GB', desc: '4K movie' },
+    { gb: 50, label: '50 GB', desc: 'Modern game download' },
+    { gb: 100, label: '100 GB', desc: 'Large game or full backup' },
+  ];
+
+  const SCORE_RING_C = 2 * Math.PI * 56;
+
   /* ------------------------------------------------------------------ dom */
 
   const $ = (sel) => document.querySelector(sel);
@@ -66,6 +76,7 @@
     chipIp: $('#chipIp'),
     chipAsn: $('#chipAsn'),
     liveFlag: $('#liveFlag'),
+    cardBtn: $('#cardBtn'),
     shareBtn: $('#shareBtn'),
     gaugeArc: $('#gaugeArc'),
     gaugeValue: $('#gaugeValue'),
@@ -117,6 +128,17 @@
     copyModal: $('#copyModal'),
     copyTextArea: $('#copyText'),
     copyRetry: $('#copyRetry'),
+    scoreRing: $('#scoreRing'),
+    scoreArc: $('#scoreArc'),
+    scoreNum: $('#scoreNum'),
+    scoreLabel: $('#scoreLabel'),
+    scoreRows: $$('.score__row'),
+    calcChips: $$('.calc-chip'),
+    calcSpeed: $('#calcSpeed'),
+    calcTime: $('#calcTime'),
+    calcDesc: $('#calcDesc'),
+    pbInline: $('#pbInline'),
+    confetti: $('#confetti'),
     toast: $('#toast'),
   };
 
@@ -138,9 +160,11 @@
     peak: 0,
     gaugeMax: 100,
     bytes: 0,
+    selectedSize: 1,
   };
 
   let toastTimer = null;
+  let confettiTimer = null;
 
   /* -------------------------------------------------------------- helpers */
 
@@ -870,6 +894,168 @@
     }).join('');
   }
 
+  /* -------------------------------------------------------------- insights */
+
+  function computeScore(result) {
+    if (!result) return null;
+    const dl = Math.max(0, Number(result.download) || 0);
+    const ul = Math.max(0, Number(result.upload) || 0);
+    const ping = Number.isFinite(Number(result.ping)) && Number(result.ping) > 0 ? Number(result.ping) : 0;
+    const jitter = Number.isFinite(Number(result.jitter)) ? Math.max(0, Number(result.jitter)) : 0;
+
+    const dlPts = clamp(Math.log10(dl + 1) / Math.log10(501), 0, 1) * 45;
+    const ulPts = clamp(Math.log10(ul + 1) / Math.log10(101), 0, 1) * 15;
+    const latPts = ping > 0 ? clamp((150 - ping) / 140, 0, 1) * 20 : 0;
+    const jitPts = clamp((25 - jitter) / 25, 0, 1) * 10;
+    const bloatMap = { A: 10, B: 7.5, C: 5, D: 2.5, F: 0 };
+    const bloatGrade = String(result.bloatGrade || '').toUpperCase();
+    const bloatPts = Object.prototype.hasOwnProperty.call(bloatMap, bloatGrade) ? bloatMap[bloatGrade] : 5;
+
+    const total = clamp(Math.round(dlPts + ulPts + latPts + jitPts + bloatPts), 0, 100);
+    let label = 'Slow';
+    let grade = 'f';
+    if (total >= 85) { label = 'Elite'; grade = 'a'; }
+    else if (total >= 70) { label = 'Great'; grade = 'b'; }
+    else if (total >= 55) { label = 'Good'; grade = 'c'; }
+    else if (total >= 40) { label = 'Fair'; grade = 'd'; }
+
+    return {
+      total,
+      label,
+      grade,
+      groups: [
+        { key: 'speed', pts: dlPts + ulPts, max: 60 },
+        { key: 'latency', pts: latPts, max: 20 },
+        { key: 'jitter', pts: jitPts, max: 10 },
+        { key: 'bloat', pts: bloatPts, max: 10 },
+      ],
+    };
+  }
+
+  function renderScore(result) {
+    if (!els.scoreArc) return;
+    const score = computeScore(result);
+    if (!score) {
+      els.scoreArc.style.strokeDashoffset = String(SCORE_RING_C);
+      els.scoreNum.textContent = '—';
+      els.scoreLabel.textContent = '—';
+      els.scoreLabel.className = 'pill pill--grade';
+      els.scoreRing.setAttribute('aria-label', 'Connection score not measured yet');
+      els.scoreRows.forEach((row) => {
+        const bar = row.querySelector('.score__bar span');
+        const val = row.querySelector('.score__row-val');
+        if (bar) bar.style.width = '0%';
+        if (val) val.textContent = '—';
+      });
+      return;
+    }
+
+    els.scoreArc.style.strokeDashoffset = String(SCORE_RING_C * (1 - score.total / 100));
+    els.scoreNum.textContent = String(score.total);
+    els.scoreLabel.textContent = score.label;
+    els.scoreLabel.className = `pill pill--grade grade-${score.grade}`;
+    els.scoreRing.setAttribute('aria-label', `Connection score ${score.total} out of 100 — ${score.label}`);
+    els.scoreRows.forEach((row) => {
+      const group = score.groups.find((g) => g.key === row.dataset.score);
+      if (!group) return;
+      const bar = row.querySelector('.score__bar span');
+      const val = row.querySelector('.score__row-val');
+      if (bar) bar.style.width = `${clamp((group.pts / group.max) * 100, 0, 100).toFixed(1)}%`;
+      if (val) val.textContent = `${Math.round(group.pts)}/${group.max}`;
+    });
+  }
+
+  function formatDuration(seconds) {
+    if (!Number.isFinite(seconds) || seconds <= 0) return '—';
+    if (seconds < 1) return '< 1 sec';
+    if (seconds < 60) return `${Math.round(seconds)} sec`;
+    if (seconds < 3600) {
+      const m = Math.floor(seconds / 60);
+      const s = Math.round(seconds - m * 60);
+      if (s >= 60) return `${m + 1} min`;
+      return s ? `${m} min ${s} sec` : `${m} min`;
+    }
+    if (seconds < 86400) {
+      const h = Math.floor(seconds / 3600);
+      const m = Math.floor((seconds - h * 3600) / 60);
+      return m ? `${h} h ${m} min` : `${h} h`;
+    }
+    const d = Math.floor(seconds / 86400);
+    const h = Math.floor((seconds - d * 86400) / 3600);
+    return h ? `${d} d ${h} h` : `${d} d`;
+  }
+
+  function renderCalculator(result) {
+    if (!els.calcTime) return;
+    const size = FILE_SIZES.find((s) => s.gb === state.selectedSize) || FILE_SIZES[0];
+    els.calcChips.forEach((chip) => {
+      const active = Number(chip.dataset.size) === size.gb;
+      chip.classList.toggle('is-active', active);
+      chip.setAttribute('aria-pressed', String(active));
+    });
+    const speed = result && Number(result.download) > 0 ? Number(result.download) : 0;
+    if (!speed) {
+      els.calcSpeed.textContent = '—';
+      els.calcTime.textContent = '—';
+      els.calcDesc.textContent = 'Run a speed test to estimate download times.';
+      return;
+    }
+    const seconds = (size.gb * 8000) / speed;
+    els.calcSpeed.textContent = `${formatSpeed(speed)} Mbps`;
+    els.calcTime.textContent = `≈ ${formatDuration(seconds)}`;
+    els.calcDesc.textContent = `${size.label} — ${size.desc} at ${formatSpeed(speed)} Mbps`;
+  }
+
+  function updateBestInline(result, isNew) {
+    if (!els.pbInline) return;
+    const best = state.history.reduce((max, row) => Math.max(max, Number(row.download) || 0), 0);
+    els.pbInline.classList.remove('is-pb');
+    if (!result || !best || !state.history.length) {
+      els.pbInline.textContent = '';
+      return;
+    }
+    if (isNew) {
+      els.pbInline.textContent = ' · ★ New personal best!';
+      els.pbInline.classList.add('is-pb');
+    } else if (Number(result.download) >= best) {
+      els.pbInline.textContent = ` · ★ Personal best · ${formatSpeed(best)} Mbps`;
+      els.pbInline.classList.add('is-pb');
+    } else {
+      els.pbInline.textContent = ` · ★ Best ${formatSpeed(best)} Mbps`;
+    }
+  }
+
+  function celebrate() {
+    if (!els.confetti) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    clearTimeout(confettiTimer);
+    const colors = ['#22d3ee', '#60a5fa', '#a78bfa', '#34d399', '#fbbf24', '#fb7185', '#f472b6'];
+    const host = els.confetti;
+    host.innerHTML = '';
+    const total = 110;
+    const reach = Math.max(180, Math.min(window.innerWidth, window.innerHeight) * 0.46);
+    for (let i = 0; i < total; i += 1) {
+      const piece = document.createElement('span');
+      const angle = Math.random() * Math.PI * 2;
+      const dist = reach * (0.35 + Math.random() * 0.85);
+      const dx = Math.cos(angle) * dist;
+      const dy = Math.sin(angle) * dist + 140 + Math.random() * 160;
+      const w = 5 + Math.random() * 6;
+      const h = Math.random() < 0.3 ? w : 8 + Math.random() * 9;
+      piece.style.setProperty('--dx', `${dx.toFixed(0)}px`);
+      piece.style.setProperty('--dy', `${dy.toFixed(0)}px`);
+      piece.style.setProperty('--rot', `${((Math.random() * 2 - 1) * 760).toFixed(0)}deg`);
+      piece.style.setProperty('--w', `${w.toFixed(1)}px`);
+      piece.style.setProperty('--h', `${h.toFixed(1)}px`);
+      piece.style.setProperty('--r', h === w ? '50%' : '2px');
+      piece.style.setProperty('--c', colors[i % colors.length]);
+      piece.style.setProperty('--dur', `${(1100 + Math.random() * 900).toFixed(0)}ms`);
+      piece.style.setProperty('--delay', `${(Math.random() * 120).toFixed(0)}ms`);
+      host.appendChild(piece);
+    }
+    confettiTimer = setTimeout(() => { host.innerHTML = ''; }, 2600);
+  }
+
   /* ------------------------------------------------------------- server ui */
 
   function countryName(code) {
@@ -1293,6 +1479,10 @@
       `PulseSpeed result — ${new Date(result.ts).toLocaleString()}`,
       `↓ ${formatSpeed(result.download)} Mbps   ↑ ${formatSpeed(result.upload)} Mbps`,
       `Ping ${formatPing(result.ping)} ms · Jitter ${formatPing(result.jitter)} ms`,
+      (() => {
+        const score = computeScore(result);
+        return score ? `Connection score ${score.total}/100 (${score.label})` : '';
+      })(),
       [
         result.bloatGrade ? `Bufferbloat ${result.bloatGrade}${result.bloatLabel ? ` (${result.bloatLabel})` : ''}` : '',
         Number.isFinite(result.stability) ? `${Math.round(result.stability)}% stable` : '',
@@ -1313,6 +1503,269 @@
 
     if (await copyText(text)) toast('Result copied to clipboard', 'success');
     else openCopyModal(text);
+  }
+
+  /* ------------------------------------------------------------ result card */
+
+  function rrPath(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+
+  function fileStamp(ts) {
+    const d = new Date(ts);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
+  }
+
+  function buildResultCard(result) {
+    const W = 1200;
+    const H = 630;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    const font = (weight, size) => `${weight} ${size}px "Segoe UI", system-ui, -apple-system, sans-serif`;
+
+    // Background
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#060a13');
+    bg.addColorStop(0.55, '#0a1222');
+    bg.addColorStop(1, '#101a36');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Glows
+    const glow = (x, y, r, color) => {
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, color);
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    };
+    glow(120, 0, 560, 'rgba(34, 211, 238, 0.24)');
+    glow(1120, 20, 600, 'rgba(139, 92, 246, 0.24)');
+    glow(640, 640, 520, 'rgba(56, 189, 248, 0.10)');
+
+    // Grid
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.07)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= W; x += 54) {
+      ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); ctx.stroke();
+    }
+    for (let y = 0; y <= H; y += 54) {
+      ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); ctx.stroke();
+    }
+
+    // Frame
+    rrPath(ctx, 22, 22, W - 44, H - 44, 26);
+    ctx.fillStyle = 'rgba(8, 14, 28, 0.42)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Brand mark
+    rrPath(ctx, 62, 52, 52, 52, 15);
+    ctx.fillStyle = 'rgba(34, 211, 238, 0.16)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(103, 232, 249, 0.65)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.save();
+    ctx.translate(74, 64);
+    ctx.scale(1.18, 1.18);
+    ctx.fillStyle = '#67e8f9';
+    ctx.beginPath();
+    ctx.moveTo(13, 2); ctx.lineTo(4, 14); ctx.lineTo(10, 14); ctx.lineTo(9, 22); ctx.lineTo(18, 10); ctx.lineTo(12, 10); ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.font = font(700, 31);
+    ctx.fillStyle = '#f1f6ff';
+    ctx.fillText('Pulse', 130, 75);
+    const pulseW = ctx.measureText('Pulse').width;
+    ctx.fillStyle = '#67e8f9';
+    ctx.fillText('Speed', 130 + pulseW, 75);
+
+    // Top right
+    const when = new Date(result.ts);
+    const dateText = when.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    ctx.textAlign = 'right';
+    ctx.font = font(700, 14);
+    ctx.fillStyle = '#8fa1bf';
+    ctx.fillText('FREE INTERNET SPEED TEST', W - 62, 68);
+    ctx.font = font(500, 13);
+    ctx.fillStyle = '#6f82a2';
+    ctx.fillText(dateText, W - 62, 92);
+
+    // Download block
+    ctx.textAlign = 'left';
+    ctx.font = font(700, 14);
+    ctx.fillStyle = '#67e8f9';
+    ctx.fillText('DOWNLOAD', 64, 164);
+    ctx.font = font(800, 96);
+    ctx.fillStyle = '#f2f7ff';
+    const dlText = formatSpeed(result.download);
+    ctx.fillText(dlText, 62, 240);
+    const dlW = ctx.measureText(dlText).width;
+    ctx.font = font(600, 24);
+    ctx.fillStyle = '#8fa1bf';
+    ctx.fillText('Mbps', 62 + dlW + 14, 260);
+
+    // Upload block
+    ctx.font = font(700, 14);
+    ctx.fillStyle = '#c4b5fd';
+    ctx.fillText('UPLOAD', 64, 332);
+    ctx.font = font(800, 58);
+    ctx.fillStyle = '#dbe6ff';
+    const ulText = formatSpeed(result.upload);
+    ctx.fillText(ulText, 62, 380);
+    const ulW = ctx.measureText(ulText).width;
+    ctx.font = font(600, 18);
+    ctx.fillStyle = '#8fa1bf';
+    ctx.fillText('Mbps', 62 + ulW + 12, 392);
+
+    // Score ring
+    const score = computeScore(result) || { total: 0, label: '—', grade: 'f' };
+    const cx = 974;
+    const cy = 244;
+    const radius = 92;
+    const ringStart = -Math.PI / 2;
+    const ringEnd = ringStart + Math.PI * 2 * (score.total / 100);
+
+    ctx.lineWidth = 15;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    if (score.total > 0) {
+      const sg = ctx.createLinearGradient(cx - radius, cy - radius, cx + radius, cy + radius);
+      sg.addColorStop(0, '#22d3ee');
+      sg.addColorStop(0.55, '#60a5fa');
+      sg.addColorStop(1, '#a78bfa');
+      ctx.strokeStyle = sg;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, ringStart, ringEnd);
+      ctx.stroke();
+    }
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = font(800, 64);
+    ctx.fillStyle = '#f2f7ff';
+    ctx.fillText(String(score.total), cx, cy - 8);
+    ctx.font = font(600, 13);
+    ctx.fillStyle = '#8fa1bf';
+    ctx.fillText('CONNECTION SCORE', cx, cy + 40);
+    const scoreLabels = { a: '#6ee7b7', b: '#67e8f9', c: '#fcd34d', d: '#fdba74', f: '#fda4af' };
+    ctx.font = font(700, 19);
+    ctx.fillStyle = scoreLabels[score.grade] || '#f2f7ff';
+    ctx.fillText(`${score.label} connection`, cx, cy + radius + 36);
+
+    // Divider
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(62, 462);
+    ctx.lineTo(W - 62, 462);
+    ctx.stroke();
+
+    // Stats row
+    const stats = [
+      { label: 'PING', value: formatPing(result.ping), unit: 'ms' },
+      { label: 'JITTER', value: formatPing(result.jitter), unit: 'ms' },
+      {
+        label: 'BUFFERBLOAT',
+        value: result.bloatGrade ? result.bloatGrade : '—',
+        unit: result.bloatLabel ? result.bloatLabel : '',
+      },
+      {
+        label: 'STABILITY',
+        value: Number.isFinite(result.stability) ? String(Math.round(result.stability)) : '—',
+        unit: Number.isFinite(result.stability) ? '%' : '',
+      },
+    ];
+    const colX = [64, 330, 604, 876];
+    stats.forEach((stat, i) => {
+      const x = colX[i];
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.font = font(700, 12);
+      ctx.fillStyle = '#8fa1bf';
+      ctx.fillText(stat.label, x, 492);
+      ctx.font = font(700, 30);
+      ctx.fillStyle = '#eef5ff';
+      ctx.fillText(stat.value, x, 528);
+      const vw = ctx.measureText(stat.value).width;
+      if (stat.unit) {
+        ctx.font = font(600, 15);
+        ctx.fillStyle = '#8fa1bf';
+        ctx.fillText(stat.unit, x + vw + 8, 534);
+      }
+    });
+
+    // Footer
+    const s = result.server || {};
+    const hidden = !!state.settings.privacy;
+    const edgeBits = hidden ? ['Cloudflare edge'] : [s.colo, EDGE_CITIES[s.colo] || s.city].filter(Boolean);
+    const edgeLine = `Edge ${edgeBits.join(' · ') || 'Cloudflare'}`;
+    ctx.textAlign = 'left';
+    ctx.font = font(500, 14);
+    ctx.fillStyle = '#7d90ae';
+    ctx.fillText(edgeLine, 64, 586);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#67e8f9';
+    ctx.fillText('asamullahesafzai.github.io/pulsespeed', W - 64, 586);
+
+    return canvas;
+  }
+
+  async function saveResultCard() {
+    const result = state.result;
+    if (!result) return;
+    try {
+      const canvas = buildResultCard(result);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+      if (!blob) throw new Error('Canvas export failed');
+      const filename = `pulsespeed-result-${fileStamp(result.ts)}.png`;
+      if (typeof File === 'function' && navigator.canShare && window.matchMedia('(pointer: coarse)').matches) {
+        const file = new File([blob], filename, { type: 'image/png' });
+        if (navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              files: [file],
+              title: 'PulseSpeed result',
+              text: `Download ${formatSpeed(result.download)} Mbps · Upload ${formatSpeed(result.upload)} Mbps · Ping ${formatPing(result.ping)} ms`,
+            });
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+      }
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      toast('Result card saved as PNG', 'success');
+    } catch (err) {
+      console.error('Could not create result card', err);
+      toast('Could not create result card', 'error');
+    }
   }
 
   /* ----------------------------------------------------------------- test */
@@ -1375,11 +1828,15 @@
     setProgress(0);
     clearMetrics();
     renderDiagnostics(null);
+    renderScore(null);
+    renderCalculator(null);
+    updateBestInline(null);
     setPhase('ping');
     setGauge(0, 'Connecting to edge…', 10);
     state.chart.reset(plan.totalSec, 'Connecting to edge…');
     els.chartPeak.textContent = '—';
     els.connData.textContent = '—';
+    els.cardBtn.disabled = true;
     els.shareBtn.disabled = true;
     els.testHint.classList.remove('is-error');
     els.testHint.textContent = 'Running… keep other tabs and downloads idle for accuracy.';
@@ -1497,6 +1954,8 @@
         attempts: ping.attempts,
         failures: ping.failures,
       };
+      const previousBest = state.history.reduce((max, row) => Math.max(max, Number(row.download) || 0), 0);
+      const isNewBest = state.history.length > 0 && result.download > previousBest;
 
       state.result = result;
       state.history.unshift(result);
@@ -1504,7 +1963,13 @@
       saveHistory();
       renderHistory();
       renderResult(result, previous);
-      toast('Speed test complete — result saved', 'success');
+      if (isNewBest) {
+        updateBestInline(result, true);
+        celebrate();
+        toast(`New personal best download: ${formatSpeed(result.download)} Mbps!`, 'success');
+      } else {
+        toast('Speed test complete — result saved', 'success');
+      }
     } catch (err) {
       if (err && err.name === 'AbortError') {
         setProgress(0);
@@ -1546,10 +2011,14 @@
     showDelta(els.deltaPing, 'ping', result.ping, previous);
     showDelta(els.deltaJitter, 'jitter', result.jitter, previous);
     els.connData.textContent = formatData(result.bytes);
+    els.cardBtn.disabled = false;
     els.shareBtn.disabled = false;
     setGauge(result.download, verdict(result), result.download);
     renderUseCases(result);
     renderDiagnostics(result);
+    renderScore(result);
+    renderCalculator(result);
+    updateBestInline(result, false);
   }
 
   function stopTest() {
@@ -1584,6 +2053,15 @@
     });
 
     els.shareBtn.addEventListener('click', shareResult);
+    els.cardBtn.addEventListener('click', saveResultCard);
+    els.calcChips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const gb = Number(chip.dataset.size);
+        if (!FILE_SIZES.some((size) => size.gb === gb)) return;
+        state.selectedSize = gb;
+        renderCalculator(state.result);
+      });
+    });
     els.exportBtn.addEventListener('click', exportCsv);
 
     els.privacyBtn.addEventListener('click', () => {
@@ -1659,6 +2137,10 @@
     });
     renderUseCases(null);
     renderHistory();
+    els.scoreArc.style.strokeDasharray = String(SCORE_RING_C);
+    els.scoreArc.style.strokeDashoffset = String(SCORE_RING_C);
+    renderScore(null);
+    renderCalculator(null);
 
     const last = state.history[0];
     if (last) {

@@ -29,15 +29,15 @@
 <meta name="twitter:description" content="Free live internet speed test: download, upload, ping, jitter and bufferbloat. No sign-up, no tracking.">
 <meta name="twitter:image" content="https://asamullahesafzai.github.io/pulsespeed/assets/og-image.png">
 <meta name="twitter:image:alt" content="PulseSpeed free internet speed test dashboard showing live download, upload and ping results">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://asamullahesafzai.github.io/pulsespeed/#website","url":"https://asamullahesafzai.github.io/pulsespeed/","name":"PulseSpeed","description":"Free online internet speed test for download speed, upload speed, ping, jitter and bufferbloat.","inLanguage":"en","publisher":{"@id":"https://asamullahesafzai.github.io/pulsespeed/#author"}},{"@type":"Person","@id":"https://asamullahesafzai.github.io/pulsespeed/#author","name":"Asamullah Esafzai","url":"https://asamullahesafzai.github.io/"},{"@type":"WebApplication","@id":"https://asamullahesafzai.github.io/pulsespeed/#app","name":"PulseSpeed","alternateName":["PulseSpeed Internet Speed Test","PulseSpeed Speed Test"],"url":"https://asamullahesafzai.github.io/pulsespeed/","description":"Free live internet speed test measuring download speed, upload speed, latency, jitter, bufferbloat and packet loss against Cloudflare's global edge network.","applicationCategory":"UtilitiesApplication","applicationSubCategory":"Internet Speed Test","operatingSystem":"Any","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"inLanguage":"en","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["Internet speed test","Download speed test","Upload speed test","Ping and latency test","Jitter measurement","Bufferbloat test","Packet loss estimate","Test history and CSV export"],"author":{"@id":"https://asamullahesafzai.github.io/pulsespeed/#author"},"publisher":{"@id":"https://asamullahesafzai.github.io/pulsespeed/#author"},"isPartOf":{"@id":"https://asamullahesafzai.github.io/pulsespeed/#website"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://asamullahesafzai.github.io/pulsespeed/#website","url":"https://asamullahesafzai.github.io/pulsespeed/","name":"PulseSpeed","description":"Free online internet speed test for download speed, upload speed, ping, jitter and bufferbloat.","inLanguage":"en","publisher":{"@id":"https://asamullahesafzai.github.io/pulsespeed/#author"}},{"@type":"Person","@id":"https://asamullahesafzai.github.io/pulsespeed/#author","name":"Asamullah Esafzai","url":"https://asamullahesafzai.github.io/"},{"@type":"WebApplication","@id":"https://asamullahesafzai.github.io/pulsespeed/#app","name":"PulseSpeed","alternateName":["PulseSpeed Internet Speed Test","PulseSpeed Speed Test"],"url":"https://asamullahesafzai.github.io/pulsespeed/","description":"Free live internet speed test measuring download speed, upload speed, latency, jitter, bufferbloat and packet loss against Cloudflare's global edge network.","applicationCategory":"UtilitiesApplication","applicationSubCategory":"Internet Speed Test","operatingSystem":"Any","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"inLanguage":"en","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["Internet speed test","Download speed test","Upload speed test","Ping and latency test","Jitter measurement","Bufferbloat test","Packet loss estimate","Connection score","Download time calculator","Shareable PNG result card","Test history and CSV export"],"author":{"@id":"https://asamullahesafzai.github.io/pulsespeed/#author"},"publisher":{"@id":"https://asamullahesafzai.github.io/pulsespeed/#author"},"isPartOf":{"@id":"https://asamullahesafzai.github.io/pulsespeed/#website"}}]}</script>
 <script src="assets/theme.js"></script>
-<link rel="preload" href="assets/styles.css?v=3" as="style">
+<link rel="preload" href="assets/styles.css?v=4" as="style">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/favicon-48.png" type="image/png" sizes="48x48">
 <link rel="icon" href="assets/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/styles.css?v=3">
-<script src="assets/app.js" defer></script>
+<link rel="stylesheet" href="assets/styles.css?v=4">
+<script src="assets/app.js?v=4" defer></script>
 </head>
 <body>
 <div class="aurora aurora--1" aria-hidden="true"></div>
@@ -85,6 +85,7 @@
         </div>
         <div class="card__top-right">
           <span class="live-flag" id="liveFlag" hidden><span></span>Live</span>
+          <button class="btn btn--ghost btn--xs" id="cardBtn" type="button" disabled title="Download a shareable PNG image of your result">Save card</button>
           <button class="btn btn--ghost btn--xs" id="shareBtn" type="button" disabled>Copy result</button>
         </div>
       </div>
@@ -186,7 +187,7 @@
           <span>Download</span><span class="delta" id="deltaDownload" hidden></span>
         </div>
         <div class="metric__value"><span id="mDownload">—</span><small>Mbps</small></div>
-        <p class="metric__foot">Incoming data rate</p>
+        <p class="metric__foot">Incoming data rate<span id="pbInline"></span></p>
       </article>
       <article class="card metric metric--ul">
         <div class="metric__head">
@@ -251,6 +252,81 @@
       </div>
     </article>
 
+    <div class="insights">
+      <article class="card score-card">
+        <div class="card__head">
+          <div>
+            <h2>Connection score</h2>
+            <p class="muted small">Speed, latency, jitter &amp; bufferbloat combined</p>
+          </div>
+          <span class="pill pill--grade" id="scoreLabel">—</span>
+        </div>
+        <div class="score">
+          <div class="score__ring" role="img" aria-label="Connection score not measured yet" id="scoreRing">
+            <svg viewBox="0 0 140 140" aria-hidden="true">
+              <defs>
+                <linearGradient id="scoreGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#22d3ee"/>
+                  <stop offset=".55" stop-color="#60a5fa"/>
+                  <stop offset="1" stop-color="#a78bfa"/>
+                </linearGradient>
+              </defs>
+              <circle class="score__track" cx="70" cy="70" r="56"/>
+              <circle class="score__arc" id="scoreArc" cx="70" cy="70" r="56"/>
+            </svg>
+            <div class="score__center">
+              <span class="score__num" id="scoreNum">—</span>
+              <span class="score__of">/ 100</span>
+            </div>
+          </div>
+          <div class="score__bars">
+            <div class="score__row" data-score="speed">
+              <span class="score__row-label">Speed</span>
+              <span class="score__bar"><span></span></span>
+              <span class="score__row-val">—</span>
+            </div>
+            <div class="score__row" data-score="latency">
+              <span class="score__row-label">Latency</span>
+              <span class="score__bar"><span></span></span>
+              <span class="score__row-val">—</span>
+            </div>
+            <div class="score__row" data-score="jitter">
+              <span class="score__row-label">Jitter</span>
+              <span class="score__bar"><span></span></span>
+              <span class="score__row-val">—</span>
+            </div>
+            <div class="score__row" data-score="bloat">
+              <span class="score__row-label">Bufferbloat</span>
+              <span class="score__bar"><span></span></span>
+              <span class="score__row-val">—</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="card calc-card">
+        <div class="card__head">
+          <div>
+            <h2>Download time calculator</h2>
+            <p class="muted small">How long a big file takes at your measured speed</p>
+          </div>
+          <span class="pill" id="calcSpeed">—</span>
+        </div>
+        <div class="calc__sizes" id="calcSizes" role="group" aria-label="Choose a file size">
+          <button class="calc-chip is-active" type="button" data-size="1" aria-pressed="true">1 GB</button>
+          <button class="calc-chip" type="button" data-size="4" aria-pressed="false">4 GB</button>
+          <button class="calc-chip" type="button" data-size="15" aria-pressed="false">15 GB</button>
+          <button class="calc-chip" type="button" data-size="50" aria-pressed="false">50 GB</button>
+          <button class="calc-chip" type="button" data-size="100" aria-pressed="false">100 GB</button>
+        </div>
+        <div class="calc__out" aria-live="polite">
+          <div class="calc__time" id="calcTime">—</div>
+          <p class="calc__desc" id="calcDesc">Run a speed test to estimate download times.</p>
+        </div>
+        <p class="calc__note">Assumes steady full speed · 1 GB = 1,000 MB. HD &amp; 4K video buffer as they play, so real waiting time is usually shorter.</p>
+      </article>
+    </div>
+
     <div class="lower">
       <article class="card use-card">
         <div class="card__head">
@@ -300,6 +376,7 @@
   </div>
 </div>
 
+<div class="confetti" id="confetti" aria-hidden="true"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
