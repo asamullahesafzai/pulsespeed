@@ -909,9 +909,12 @@
     const jitPts = clamp((25 - jitter) / 25, 0, 1) * 10;
     const bloatMap = { A: 10, B: 7.5, C: 5, D: 2.5, F: 0 };
     const bloatGrade = String(result.bloatGrade || '').toUpperCase();
-    const bloatPts = Object.prototype.hasOwnProperty.call(bloatMap, bloatGrade) ? bloatMap[bloatGrade] : 5;
+    const bloatKnown = Object.prototype.hasOwnProperty.call(bloatMap, bloatGrade);
+    const bloatPts = bloatKnown ? bloatMap[bloatGrade] : 0;
 
-    const total = clamp(Math.round(dlPts + ulPts + latPts + jitPts + bloatPts), 0, 100);
+    let rawTotal = dlPts + ulPts + latPts + jitPts + bloatPts;
+    if (!bloatKnown) rawTotal = rawTotal / 0.9;
+    const total = clamp(Math.round(rawTotal), 0, 100);
     let label = 'Slow';
     let grade = 'f';
     if (total >= 85) { label = 'Elite'; grade = 'a'; }
@@ -927,7 +930,7 @@
         { key: 'speed', pts: dlPts + ulPts, max: 60 },
         { key: 'latency', pts: latPts, max: 20 },
         { key: 'jitter', pts: jitPts, max: 10 },
-        { key: 'bloat', pts: bloatPts, max: 10 },
+        { key: 'bloat', pts: bloatPts, max: 10, unknown: !bloatKnown },
       ],
     };
   }
@@ -960,8 +963,8 @@
       if (!group) return;
       const bar = row.querySelector('.score__bar span');
       const val = row.querySelector('.score__row-val');
-      if (bar) bar.style.width = `${clamp((group.pts / group.max) * 100, 0, 100).toFixed(1)}%`;
-      if (val) val.textContent = `${Math.round(group.pts)}/${group.max}`;
+      if (bar) bar.style.width = group.unknown ? '0%' : `${clamp((group.pts / group.max) * 100, 0, 100).toFixed(1)}%`;
+      if (val) val.textContent = group.unknown ? '—' : `${Math.round(group.pts)}/${group.max}`;
     });
   }
 
