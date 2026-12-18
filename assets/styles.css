@@ -103,6 +103,7 @@ body::before {
   background: linear-gradient(135deg, rgba(34, 211, 238, 0.18), rgba(139, 92, 246, 0.22));
   border: 1px solid rgba(34, 211, 238, 0.35);
   box-shadow: 0 0 26px -8px rgba(34, 211, 238, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  animation: markGlow 4.5s ease-in-out infinite;
 }
 .brand__mark svg { width: 18px; height: 18px; }
 .brand__name span {
@@ -195,9 +196,11 @@ body::before {
 }
 .hero h1 .grad {
   background: linear-gradient(100deg, #67e8f9 0%, #93c5fd 45%, #c4b5fd 100%);
+  background-size: 200% auto;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  animation: gradientShift 6s ease-in-out infinite alternate;
 }
 .hero__sub {
   margin: 16px auto 0;
@@ -246,6 +249,8 @@ body::before {
   height: 1px;
   border-radius: var(--radius) var(--radius) 0 0;
   background: linear-gradient(90deg, transparent, rgba(103, 232, 249, 0.55), rgba(196, 181, 253, 0.4), transparent);
+  background-size: 200% 100%;
+  animation: borderFlow 6s linear infinite;
 }
 .card__top {
   display: flex;
@@ -309,7 +314,7 @@ body::before {
   aspect-ratio: 1;
 }
 .gauge svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
-.gauge__halo { fill: none; stroke: rgba(34, 211, 238, 0.055); stroke-width: 28; }
+.gauge__halo { fill: none; stroke: rgba(34, 211, 238, 0.055); stroke-width: 28; transform-origin: 160px 160px; animation: haloPulse 3.4s ease-in-out infinite; }
 .gauge__ticks { fill: none; stroke: rgba(148, 163, 184, 0.22); stroke-width: 2; stroke-dasharray: 1 10.4; }
 .gauge__track { fill: none; stroke: rgba(148, 163, 184, 0.13); stroke-width: 13; }
 .gauge__arc {
@@ -340,6 +345,7 @@ body::before {
   font-variant-numeric: tabular-nums;
   color: #f2f7ff;
   text-shadow: 0 0 34px rgba(96, 165, 250, 0.28);
+  animation: valueGlow 3.6s ease-in-out infinite alternate;
 }
 .gauge__unit {
   margin-top: 5px;
@@ -450,6 +456,8 @@ body::before {
 }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .btn--primary {
+  position: relative;
+  overflow: hidden;
   min-height: 50px;
   padding: 0 26px;
   font-size: 15px;
@@ -458,6 +466,17 @@ body::before {
   background: linear-gradient(120deg, #22d3ee, #60a5fa 55%, #a78bfa);
   box-shadow: 0 14px 34px -14px rgba(96, 165, 250, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
+.btn--primary:not(:disabled):not(.is-running) { animation: btnGlow 2.8s ease-in-out infinite; }
+.btn--primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.38) 45%, transparent 65%);
+  transform: translateX(-120%);
+  animation: btnShine 4s ease-in-out infinite;
+  pointer-events: none;
+}
+.btn--primary.is-running::after { display: none; }
 .btn--primary:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.06); }
 .btn--primary:active:not(:disabled) { transform: translateY(0); }
 .btn--primary.is-running {
@@ -963,6 +982,85 @@ body::before {
 .toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
 .toast.is-error { border-color: rgba(251, 113, 133, 0.45); }
 .toast.is-success { border-color: rgba(52, 211, 153, 0.4); }
+
+/* ---------- guide page ---------- */
+.hero--inner { padding: 20px 0 26px; }
+.seo--page { margin-top: 2px; }
+.guide-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #04121c;
+  text-decoration: none;
+  background: linear-gradient(120deg, #22d3ee, #60a5fa 55%, #a78bfa);
+  box-shadow: 0 12px 30px -14px rgba(96, 165, 250, 0.8);
+  transition: transform 0.2s, filter 0.2s;
+}
+.guide-cta:hover { transform: translateY(-2px); filter: brightness(1.08); }
+.guide-back { text-align: center; margin: 4px 0 0; }
+
+/* ---------- motion ---------- */
+.hero { animation: fadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.board > * { animation: fadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.board > :nth-child(1) { animation-delay: 0.08s; }
+.board > :nth-child(2) { animation-delay: 0.16s; }
+.board > :nth-child(3) { animation-delay: 0.24s; }
+.board > :nth-child(4) { animation-delay: 0.32s; }
+.board > :nth-child(5) { animation-delay: 0.4s; }
+.metric, .side .card, .lower > .card {
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.metric:hover {
+  transform: translateY(-3px);
+  border-color: rgba(103, 232, 249, 0.28);
+  box-shadow: 0 22px 50px -32px rgba(34, 211, 238, 0.55);
+}
+.side .card:hover, .lower > .card:hover { border-color: rgba(148, 163, 184, 0.28); }
+.metric:hover .metric__icon { transform: scale(1.12) rotate(-4deg); }
+.metric__icon { transition: transform 0.25s ease; }
+.test-card .btn--primary:not(.is-running) .btn__icon { animation: boltWiggle 2.8s ease-in-out infinite; }
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes gradientShift {
+  from { background-position: 0% 50%; }
+  to { background-position: 100% 50%; }
+}
+@keyframes markGlow {
+  0%, 100% { box-shadow: 0 0 26px -8px rgba(34, 211, 238, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.12); }
+  50% { box-shadow: 0 0 36px -4px rgba(103, 232, 249, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.2); }
+}
+@keyframes haloPulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+@keyframes valueGlow {
+  from { text-shadow: 0 0 24px rgba(96, 165, 250, 0.22); }
+  to { text-shadow: 0 0 40px rgba(103, 232, 249, 0.5); }
+}
+@keyframes borderFlow {
+  from { background-position: 0% 50%; }
+  to { background-position: 200% 50%; }
+}
+@keyframes btnGlow {
+  0%, 100% { box-shadow: 0 14px 34px -14px rgba(96, 165, 250, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+  50% { box-shadow: 0 16px 42px -12px rgba(103, 232, 249, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.45); }
+}
+@keyframes btnShine {
+  0%, 55% { transform: translateX(-120%); }
+  85%, 100% { transform: translateX(120%); }
+}
+@keyframes boltWiggle {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(-10deg) scale(1.08); }
+}
 
 /* ---------- responsive ---------- */
 @media (max-width: 1000px) {

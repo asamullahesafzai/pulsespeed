@@ -11,4 +11,10 @@
       <image:title>PulseSpeed — Free Internet Speed Test</image:title>
     </image:image>
   </url>
+  <url>
+    <loc>https://asamullahesafzai.github.io/pulsespeed/guide.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
 </urlset>

@@ -96,7 +96,8 @@ as well for defense in depth.
 
 ```
 speedtest/
-├── index.html          # markup, CSP, SEO metadata, JSON-LD, static guide/FAQ content
+├── index.html          # speed test app, CSP, SEO metadata, JSON-LD
+├── guide.html          # crawlable speed test guide, speed table and FAQ
 ├── robots.txt          # allow all crawlers + sitemap link
 ├── sitemap.xml         # XML sitemap with image entry
 ├── _headers            # security headers for Netlify / Cloudflare Pages
@@ -115,11 +116,15 @@ speedtest/
 
 - Keyword-focused title, meta description, canonical URL and Open Graph / Twitter
   cards with image alt text.
-- Structured data (`@graph` JSON-LD): `WebSite`, `WebApplication`, `Person`,
-  `HowTo` and `FAQPage` — all matching the visible page content.
-- Crawlable guide content: how to test your internet speed, what results mean,
-  recommended speeds table and a 10-question FAQ, with a single `h1` and a clean
-  heading hierarchy.
+- Structured data (`@graph` JSON-LD): `WebSite`, `WebApplication` and `Person`
+  on the homepage; `WebPage`, `BreadcrumbList`, `HowTo` and `FAQPage` on the
+  guide page — all matching the visible content.
+- Clean, tool-first homepage with subtle motion (animated gradient headline,
+  glowing gauge, button shine, staggered card entrance; all disabled under
+  `prefers-reduced-motion`).
+- Long-form guide content lives on `guide.html` (how to test, what results mean,
+  recommended speeds table, 10-question FAQ) so the homepage stays uncluttered
+  while the keywords are still crawlable and internally linked.
 - Footer anchor navigation, sitemap with `lastmod`, and crawlable PNG favicons.
 
 The `_headers` file is read automatically by Netlify and Cloudflare Pages. On
