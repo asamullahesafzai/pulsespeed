@@ -30,12 +30,13 @@
 <meta name="twitter:image" content="https://asamullahesafzai.github.io/pulsespeed/assets/og-image.png">
 <meta name="twitter:image:alt" content="PulseSpeed free internet speed test dashboard showing live download, upload and ping results">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://asamullahesafzai.github.io/pulsespeed/#website","url":"https://asamullahesafzai.github.io/pulsespeed/","name":"PulseSpeed","description":"Free online internet speed test for download speed, upload speed, ping, jitter and bufferbloat.","inLanguage":"en","publisher":{"@id":"https://asamullahesafzai.github.io/pulsespeed/#author"}},{"@type":"Person","@id":"https://asamullahesafzai.github.io/pulsespeed/#author","name":"Asamullah Esafzai","url":"https://asamullahesafzai.github.io/"},{"@type":"WebApplication","@id":"https://asamullahesafzai.github.io/pulsespeed/#app","name":"PulseSpeed","alternateName":["PulseSpeed Internet Speed Test","PulseSpeed Speed Test"],"url":"https://asamullahesafzai.github.io/pulsespeed/","description":"Free live internet speed test measuring download speed, upload speed, latency, jitter, bufferbloat and packet loss against Cloudflare's global edge network.","applicationCategory":"UtilitiesApplication","applicationSubCategory":"Internet Speed Test","operatingSystem":"Any","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"inLanguage":"en","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["Internet speed test","Download speed test","Upload speed test","Ping and latency test","Jitter measurement","Bufferbloat test","Packet loss estimate","Test history and CSV export"],"author":{"@id":"https://asamullahesafzai.github.io/pulsespeed/#author"},"publisher":{"@id":"https://asamullahesafzai.github.io/pulsespeed/#author"},"isPartOf":{"@id":"https://asamullahesafzai.github.io/pulsespeed/#website"}}]}</script>
-<link rel="preload" href="assets/styles.css?v=2" as="style">
+<script src="assets/theme.js"></script>
+<link rel="preload" href="assets/styles.css?v=3" as="style">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/favicon-48.png" type="image/png" sizes="48x48">
 <link rel="icon" href="assets/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/styles.css?v=2">
+<link rel="stylesheet" href="assets/styles.css?v=3">
 <script src="assets/app.js" defer></script>
 </head>
 <body>
@@ -51,6 +52,10 @@
     <span class="brand__name">Pulse<span>Speed</span></span>
   </a>
   <div class="topbar__right">
+    <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to light mode" title="Switch to light mode" aria-pressed="false">
+      <svg class="theme-toggle__sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"/></svg>
+      <svg class="theme-toggle__moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
+    </button>
     <button class="privacy-toggle" id="privacyBtn" type="button" aria-pressed="false" title="Hide your IP address and ISP details on screen">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3 5 6v6c0 4.2 2.9 7.6 7 9 4.1-1.4 7-4.8 7-9V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg>
       <span id="privacyLabel">Privacy</span>

@@ -660,13 +660,19 @@
       const Y = (v) => pad.t + ph * (1 - clamp(v / yMax, 0, 1));
       const baseY = pad.t + ph;
 
+      const light = document.documentElement.getAttribute('data-theme') === 'light';
+      const gridStrong = light ? 'rgba(15, 23, 42, 0.2)' : 'rgba(148, 163, 184, 0.22)';
+      const gridSoft = light ? 'rgba(15, 23, 42, 0.08)' : 'rgba(148, 163, 184, 0.09)';
+      const axisColor = light ? '#475569' : '#5f7190';
+      const placeholderColor = light ? '#64748b' : '#647696';
+
       if (this.phaseEnds.download > 0) {
-        ctx.fillStyle = 'rgba(34, 211, 238, 0.045)';
+        ctx.fillStyle = light ? 'rgba(8, 145, 178, 0.07)' : 'rgba(34, 211, 238, 0.045)';
         ctx.fillRect(pad.l, pad.t, pw * clamp(this.phaseEnds.download / maxT, 0, 1), ph);
       }
       if (this.phaseEnds.upload > 0) {
         const x0 = X(this.phaseEnds.download || 0);
-        ctx.fillStyle = 'rgba(167, 139, 250, 0.05)';
+        ctx.fillStyle = light ? 'rgba(124, 58, 237, 0.06)' : 'rgba(167, 139, 250, 0.05)';
         ctx.fillRect(x0, pad.t, Math.max(0, X(this.phaseEnds.upload) - x0), ph);
       }
 
@@ -676,18 +682,18 @@
       for (let i = 0; i <= 4; i += 1) {
         const value = (yMax * i) / 4;
         const y = pad.t + ph * (1 - i / 4);
-        ctx.strokeStyle = i === 0 ? 'rgba(148, 163, 184, 0.22)' : 'rgba(148, 163, 184, 0.09)';
+        ctx.strokeStyle = i === 0 ? gridStrong : gridSoft;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(pad.l, y + 0.5);
         ctx.lineTo(w - pad.r, y + 0.5);
         ctx.stroke();
-        ctx.fillStyle = '#5f7190';
+        ctx.fillStyle = axisColor;
         ctx.fillText(this.axisLabel(value, yMax / 4), pad.l - 6, y);
       }
 
       ctx.textAlign = 'left';
-      ctx.fillStyle = '#5f7190';
+      ctx.fillStyle = axisColor;
       ctx.fillText('0s', pad.l, h - 8);
       ctx.textAlign = 'right';
       ctx.fillText(`${Math.round(maxT)}s`, w - pad.r, h - 8);
@@ -695,7 +701,7 @@
       if (!this.series.download.length && !this.series.upload.length) {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#647696';
+        ctx.fillStyle = placeholderColor;
         ctx.font = '11.5px "Segoe UI", system-ui, sans-serif';
         ctx.fillText(this.placeholder || 'No data yet', pad.l + pw / 2, pad.t + ph / 2);
         return;
@@ -1648,6 +1654,9 @@
     setGauge(0, 'Ready when you are', 100);
 
     state.chart = new ThroughputChart(els.chart);
+    document.addEventListener('pulsespeed:themechange', () => {
+      if (state.chart) state.chart.draw();
+    });
     renderUseCases(null);
     renderHistory();
 
