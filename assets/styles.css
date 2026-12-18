@@ -831,6 +831,94 @@ body::before {
 .modal__actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 .btn--sm { padding: 8px 14px; font-size: 12px; border-radius: 9px; }
 
+/* ---------- SEO guide / FAQ ---------- */
+.seo {
+  display: grid;
+  gap: 18px;
+  margin-top: 26px;
+}
+.seo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.seo-card { padding: 24px 26px; }
+.seo-card h2 {
+  margin: 0 0 12px;
+  font-size: 19px;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: #eef4ff;
+}
+.seo-card h3 {
+  margin: 0 0 4px;
+  font-size: 14px;
+  line-height: 1.35;
+  color: #e8eefc;
+}
+.seo-card p {
+  margin: 0 0 10px;
+  color: #a9b8d3;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.seo-card p:last-child { margin-bottom: 0; }
+.seo-card strong { color: #e2ecff; font-weight: 600; }
+
+.steps {
+  margin: 0;
+  padding-left: 20px;
+  color: #a9b8d3;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.steps li { margin-bottom: 8px; padding-left: 4px; }
+.steps li:last-child { margin-bottom: 0; }
+.steps li::marker { color: #67e8f9; font-weight: 700; }
+.steps strong { color: #e2ecff; font-weight: 600; }
+
+.glossary { margin: 0; display: grid; gap: 10px; }
+.glossary > div {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(148, 163, 184, 0.05);
+  border: 1px solid rgba(148, 163, 184, 0.1);
+}
+.glossary dt { font-size: 13px; font-weight: 700; color: #dbe7fb; margin-bottom: 2px; }
+.glossary dd { margin: 0; font-size: 13px; line-height: 1.55; color: #9db0cf; }
+
+.table-wrap { overflow-x: auto; margin-top: 6px; border-radius: 12px; border: 1px solid rgba(148, 163, 184, 0.14); }
+.speed-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 520px; }
+.speed-table th, .speed-table td { padding: 10px 14px; text-align: left; border-bottom: 1px solid rgba(148, 163, 184, 0.1); }
+.speed-table th { color: #cfe0ff; font-weight: 700; font-size: 12px; letter-spacing: 0.03em; text-transform: uppercase; background: rgba(148, 163, 184, 0.06); }
+.speed-table td { color: #a9b8d3; }
+.speed-table td:nth-child(2), .speed-table td:nth-child(3) { color: #e2ecff; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.speed-table tbody tr:last-child td { border-bottom: 0; }
+
+.faq-list { display: grid; gap: 10px; }
+.faq-item {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(148, 163, 184, 0.05);
+  border: 1px solid rgba(148, 163, 184, 0.1);
+}
+.faq-item p { margin: 0; font-size: 13.5px; }
+
+.footer__nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 18px;
+  margin-bottom: 14px;
+  font-size: 12px;
+}
+.footer__nav a {
+  color: #9db0cf;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.footer__nav a:hover { color: #e8eefc; }
+
 /* ---------- footer / toast ---------- */
 .footer {
   position: relative;
@@ -881,6 +969,7 @@ body::before {
   .board { grid-template-columns: 1fr; }
   .side { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .lower { grid-template-columns: 1fr; }
+  .seo-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
   .shell { padding: 0 16px; }
@@ -890,6 +979,8 @@ body::before {
   .diag__item:last-child { grid-column: 1 / -1; }
   .hero { padding: 24px 0 28px; }
   .hero__sub { font-size: 14px; }
+  .seo-card { padding: 20px 18px; }
+  .seo-card h2 { font-size: 17px; }
   .card { padding: 18px; }
   .card__top { flex-direction: column; align-items: flex-start; }
   .card__top-right { width: 100%; justify-content: space-between; }

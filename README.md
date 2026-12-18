@@ -96,14 +96,31 @@ as well for defense in depth.
 
 ```
 speedtest/
-├── index.html          # markup, CSP, static content
-├── robots.txt          # allow all crawlers
+├── index.html          # markup, CSP, SEO metadata, JSON-LD, static guide/FAQ content
+├── robots.txt          # allow all crawlers + sitemap link
+├── sitemap.xml         # XML sitemap with image entry
 ├── _headers            # security headers for Netlify / Cloudflare Pages
 ├── assets/
-│   ├── styles.css      # dark glass UI, gauge, chart, responsive layout
-│   └── app.js          # measurement engine, diagnostics, chart, history
+│   ├── styles.css      # dark glass UI, gauge, chart, guide/FAQ, responsive layout
+│   ├── app.js          # measurement engine, diagnostics, chart, history
+│   ├── favicon.svg     # vector favicon
+│   ├── favicon-48.png  # 48px favicon for search results
+│   ├── icon-192.png    # 192px icon
+│   ├── apple-touch-icon.png
+│   └── og-image.png    # 1200×630 social preview
 └── README.md
 ```
+
+## SEO
+
+- Keyword-focused title, meta description, canonical URL and Open Graph / Twitter
+  cards with image alt text.
+- Structured data (`@graph` JSON-LD): `WebSite`, `WebApplication`, `Person`,
+  `HowTo` and `FAQPage` — all matching the visible page content.
+- Crawlable guide content: how to test your internet speed, what results mean,
+  recommended speeds table and a 10-question FAQ, with a single `h1` and a clean
+  heading hierarchy.
+- Footer anchor navigation, sitemap with `lastmod`, and crawlable PNG favicons.
 
 The `_headers` file is read automatically by Netlify and Cloudflare Pages. On
 other hosts, send the same headers from your web server or reverse proxy.
