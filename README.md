@@ -126,6 +126,8 @@ speedtest/
   recommended speeds table, 10-question FAQ) so the homepage stays uncluttered
   while the keywords are still crawlable and internally linked.
 - Footer anchor navigation, sitemap with `lastmod`, and crawlable PNG favicons.
+- IndexNow key file (`f5316e3ce86f7659746a05fb7542d7a3.txt`) at the site root
+  for instant URL submission to Bing, Yandex and other IndexNow engines.
 
 The `_headers` file is read automatically by Netlify and Cloudflare Pages. On
 other hosts, send the same headers from your web server or reverse proxy.
